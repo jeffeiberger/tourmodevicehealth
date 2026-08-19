@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Driver Signal Analyzer V2</title>
+<style>
+:root{
+  --bg:#0b0d10;--panel:#12161b;--panel2:#171c22;--line:#262d35;--text:#edf1f5;--muted:#9ba7b4;
+  --good:#42c686;--warn:#e3ad45;--bad:#e56a6a;--blue:#69a7ff;--chip:#1d242c;--shadow:0 10px 30px rgba(0,0,0,.22)
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}.app{max-width:1500px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:18px}
+h1{font-size:28px;margin:0 0 5px}.subtitle{color:var(--muted);max-width:860px}.privacy{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.imports{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;margin-bottom:14px}.drop{border:1px dashed #3a4652;background:var(--panel2);border-radius:11px;padding:14px;min-height:116px;display:flex;flex-direction:column;justify-content:center}.drop.drag{border-color:var(--blue);background:#17202d}.drop strong{font-size:15px}.drop small{color:var(--muted);margin-top:4px}.drop input{margin-top:10px;color:var(--muted)}
+.filelist{margin-top:8px;color:#c6d0da;font-size:12px;max-height:68px;overflow:auto}.toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line);align-items:end}.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.field input,.field select{background:#0f1318;color:var(--text);border:1px solid #303944;border-radius:7px;padding:7px 9px;min-width:115px}.primary,.ghost{border:0;border-radius:8px;padding:9px 13px;cursor:pointer}.primary{background:#e9eef5;color:#111820;font-weight:700}.primary:disabled{opacity:.4;cursor:not-allowed}.ghost{background:var(--chip);color:var(--text);border:1px solid var(--line)}
+.status{padding:10px 14px;color:var(--muted);border-top:1px solid var(--line);display:none}.status.show{display:block}.status.error{color:#ff9a9a}.status.ok{color:#8ee0b2}
+.tabs{display:flex;gap:7px;margin:16px 0}.tab{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer}.tab.active{background:var(--panel2);color:var(--text);border-color:#3b4652}.view{display:none}.view.active{display:block}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:10px;margin-bottom:14px}.kpi{padding:14px}.kpi .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.kpi .num{font-size:26px;font-weight:750;margin-top:3px}.kpi .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.section{padding:15px}.section h2{font-size:16px;margin:0 0 4px}.section .desc{color:var(--muted);font-size:12px;margin-bottom:12px}
+.issue-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.issue{background:var(--panel2);border:1px solid var(--line);padding:11px;border-radius:9px}.issue .row{display:flex;justify-content:space-between;gap:10px}.issue b{font-size:18px}.bar{height:6px;background:#0d1014;border-radius:99px;margin-top:8px;overflow:hidden}.bar span{display:block;height:100%;background:#707f91;border-radius:99px}.bar.bad span{background:var(--bad)}.bar.warn span{background:var(--warn)}.bar.good span{background:var(--good)}
+.relationship{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.relcard{background:var(--panel2);border:1px solid var(--line);padding:12px;border-radius:9px}.relcard .big{font-size:22px;font-weight:750}.relcard .caption{color:var(--muted);font-size:11px}.compare{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px}.low{color:#ff9999}.high{color:#8fe0b2}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px;margin-bottom:10px}.filters input,.filters select{background:#0f1318;color:var(--text);border:1px solid #303944;border-radius:7px;padding:7px 9px}.filters input{min-width:250px}.count{color:var(--muted);margin-left:auto;align-self:center}
+.tablewrap{overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--panel)}table{border-collapse:collapse;width:100%;min-width:1120px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{position:sticky;top:0;background:#151a20;color:#aeb9c4;font-size:11px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}tbody tr{cursor:pointer}tbody tr:hover{background:#151b22}td.name{font-weight:650}.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 7px;font-size:11px;background:var(--chip)}.pill.good{color:#99e2bb}.pill.warn{color:#efc675}.pill.bad{color:#ff9a9a}.muted{color:var(--muted)}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(640px,94vw);background:#0f1318;border-left:1px solid var(--line);box-shadow:-15px 0 40px rgba(0,0,0,.4);transform:translateX(102%);transition:.2s ease;z-index:20;overflow:auto}.drawer.open{transform:none}.drawer-head{position:sticky;top:0;background:#0f1318eF;backdrop-filter:blur(12px);padding:18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:start;z-index:2}.drawer h2{margin:0}.close{background:none;border:0;color:var(--muted);font-size:24px;cursor:pointer}.drawer-body{padding:18px}.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}.detail-card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px}.detail-card .lab{color:var(--muted);font-size:10px;text-transform:uppercase}.detail-card .val{font-size:17px;font-weight:700;margin-top:3px}.detail-section{margin-top:18px}.detail-section h3{font-size:14px;margin:0 0 8px}.spark{width:100%;height:130px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.health-list{display:grid;grid-template-columns:1fr 1fr;gap:7px}.health-row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;justify-content:space-between;gap:10px}.timeline{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px}.timeline table{min-width:620px;font-size:12px}.note{padding:10px 12px;background:#171b20;border-left:3px solid #637487;border-radius:6px;color:#c6d0d9;margin-top:10px}.empty{padding:40px;text-align:center;color:var(--muted)}
+.matrix table{min-width:900px}.metric-chip{display:inline-flex;padding:2px 6px;border-radius:5px;background:var(--chip);border:1px solid var(--line);font-size:11px}.positive{color:#8fe0b2}.negative{color:#ff9a9a}
+
+.teamcharts{display:grid;gap:14px}
+.teamchart{padding:16px;overflow:hidden}.teamchart-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:10px}.teamchart h2{font-size:17px;margin:0 0 4px}.teamchart .meta{color:var(--muted);font-size:12px;text-align:right}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 15px}.legend-item{display:flex;align-items:center;gap:7px;color:#dbe2e9;font-size:12px}.legend-swatch{width:15px;height:15px;border-radius:3px;flex:none}
+.stackchart{--labelw:210px;--rowh:25px;position:relative}.axis-row{display:grid;grid-template-columns:var(--labelw) 1fr;gap:12px;align-items:end;margin-bottom:5px}.axis-spacer{height:20px}.axis{position:relative;height:23px;border-bottom:1px solid #414a54}.axis-tick{position:absolute;bottom:-1px;transform:translateX(-50%);font-size:10px;color:var(--muted);padding-bottom:4px}.axis-tick:after{content:'';position:absolute;left:50%;top:19px;width:1px;height:10000px;background:#252d35;z-index:0}.chart-row{display:grid;grid-template-columns:var(--labelw) 1fr;gap:12px;height:var(--rowh);align-items:center;position:relative}.team-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:#dbe2e9;font-size:12px}.stack-track{height:14px;position:relative;z-index:1}.stack{height:14px;display:flex;overflow:hidden;border-radius:2px;min-width:1px}.seg{height:100%;min-width:0;position:relative}.seg:hover{filter:brightness(1.15)}.bar-total{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b8c2cc;display:none}.chart-row:hover .bar-total{display:block}.teamchart-note{margin-top:12px;color:var(--muted);font-size:11px}.chart-empty{padding:28px;color:var(--muted);text-align:center}
+@media(max-width:1000px){.imports,.grid2{grid-template-columns:1fr}.stackchart{--labelw:165px}.kpis{grid-template-columns:repeat(3,1fr)}.relationship{grid-template-columns:1fr 1fr}}@media(max-width:650px){.app{padding:12px}.stackchart{--labelw:120px}.team-label{font-size:10px}.legend{gap:9px}.top{display:block}.privacy{text-align:left;margin-top:8px}.kpis{grid-template-columns:repeat(2,1fr)}.relationship,.issue-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div><h1>Driver Signal Analyzer <span style="color:var(--muted);font-size:15px;font-weight:600">V2</span></h1><div class="subtitle">Relates weekly driver scores to mobile permissions, app health, and tracking continuity. Designed to flag data-quality and review patterns without inferring driver intent.</div></div>
+    <div class="privacy">Local browser analysis<br><b>No file upload to a server</b></div>
+  </div>
+
+  <div class="panel">
+    <div class="imports">
+      <div class="drop" id="scoreDrop"><strong>Weekly scoring CSV</strong><small>Expected key: behaviorId · metrics: total, acceleration, deceleration, cornering, jerk, swerve, phoneHandling, speeding</small><input id="scoreFile" type="file" accept=".csv,text/csv"></div>
+      <div class="drop" id="healthDrop"><strong>Device health / permissions CSVs</strong><small>Select one or many exports. Expected key: Identity ID · timestamp: Date/Time UTC</small><input id="healthFiles" type="file" multiple accept=".csv,text/csv"><div class="filelist" id="healthFileList"></div></div>
+    </div>
+    <div class="toolbar">
+      <div class="field"><label>Recently active</label><input id="activeDays" type="number" min="1" value="7"></div>
+      <div class="field"><label>Stale / stopped</label><input id="staleDays" type="number" min="1" value="30"></div>
+      <div class="field"><label>Poor score percentile</label><input id="poorPct" type="number" min="5" max="45" value="25"></div>
+      <div class="field"><label>Good score percentile</label><input id="goodPct" type="number" min="55" max="95" value="75"></div>
+      <div class="field"><label>Relationship metric</label><select id="relationshipMetric"></select></div>
+      <button class="primary" id="analyzeBtn" disabled>Analyze files</button>
+      <button class="ghost" id="exportBtn" disabled>Export driver summary CSV</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-view="overview">Overview</button>
+    <button class="tab" data-view="teamhealth">Team health</button>
+    <button class="tab" data-view="drivers">Drivers</button>
+    <button class="tab" data-view="relationships">Score relationships</button>
+  </div>
+
+  <div class="view active" id="overview">
+    <div id="overviewContent" class="empty panel">Load one scoring CSV and one or more device-health CSVs to begin.</div>
+  </div>
+
+  <div class="view" id="teamhealth">
+    <div id="teamHealthContent" class="empty panel">Run an analysis first.</div>
+  </div>
+
+  <div class="view" id="drivers">
+    <div class="panel filters">
+      <input id="search" placeholder="Search name, username, ID…">
+      <select id="teamFilter"><option value="">All teams</option></select>
+      <select id="performanceFilter"><option value="">All performance</option><option value="Poor">Poor</option><option value="Middle">Middle</option><option value="Good">Good</option><option value="No score">No score</option></select>
+      <select id="trackingFilter"><option value="">All tracking</option><option value="Current">Current</option><option value="Watch">Watch</option><option value="Stopped">Stopped</option></select>
+      <select id="healthFilter"><option value="">All mobile health</option><option value="Healthy">Healthy</option><option value="Issue">Issue</option><option value="Stale">Stale</option></select>
+      <span class="count" id="driverCount"></span>
+    </div>
+    <div id="driverTable"></div>
+  </div>
+
+  <div class="view" id="relationships">
+    <div id="relationshipContent" class="empty panel">Run an analysis first.</div>
+  </div>
+</div>
+
+<div class="drawer" id="drawer"><div class="drawer-head"><div><h2 id="drawerName"></h2><div class="muted" id="drawerSub"></div></div><button class="close" id="closeDrawer">×</button></div><div class="drawer-body" id="drawerBody"></div></div>
+
+<script>
+const SCORE_METRICS=['total','acceleration','deceleration','cornering','jerk','swerve','phoneHandling','speeding'];
+const ISSUE_FIELDS=[
+  ['location','Location Permission',v=>known(v)&&norm(v)!=='granted'],
+  ['gps','GPS Status',v=>known(v)&&norm(v)!=='on'],
+  ['login','Logged In',v=>known(v)&&norm(v)!=='logged in'],
+  ['motion','Motion Permission',v=>known(v)&&norm(v)!=='granted'],
+  ['push','Push Notification',v=>known(v)&&norm(v)!=='granted'],
+  ['power','Power Saving',v=>known(v)&&norm(v)==='on'],
+  ['battery','Battery Optimization',v=>known(v)&&norm(v)==='on']
+];
+const TRACKING_CONTROL_KEYS=['location','gps','login'];
+let state={scoreFile:null,healthFiles:[],drivers:[],scoresById:new Map(),healthById:new Map(),stats:null,sort:{key:'name',dir:1}};
+
+const $=id=>document.getElementById(id);
+const norm=v=>String(v??'').trim().toLowerCase();
+const known=v=>String(v??'').trim()!=='';
+const n=v=>{const x=parseFloat(v);return Number.isFinite(x)?x:null};
+const d=v=>{if(!v)return null;const x=new Date(String(v).replace(' ','T')+'Z');return isNaN(x)?null:x};
+const fmt=v=>v==null||!Number.isFinite(v)?'—':(Math.round(v*10)/10).toFixed(1);
+const pct=v=>v==null||!Number.isFinite(v)?'—':(v*100).toFixed(1)+'%';
+const daysBetween=(a,b)=>Math.round((b-a)/86400000);
+const mondayKey=date=>{const x=new Date(date);const day=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-day);x.setUTCHours(0,0,0,0);return x.toISOString().slice(0,10)};
+function quantile(arr,q){const a=arr.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return null;const p=(a.length-1)*q,lo=Math.floor(p),hi=Math.ceil(p);return lo===hi?a[lo]:a[lo]+(a[hi]-a[lo])*(p-lo)}
+function mean(arr){const a=arr.filter(Number.isFinite);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null}
+function uniq(a){return [...new Set(a)]}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+function csvEsc(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+
+function parseCSV(text){
+  if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
+  const rows=[];let row=[],field='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else q=false;}else field+=c;}
+    else{if(c==='"')q=true;else if(c===','){row.push(field);field='';}else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}else if(c!=='\r')field+=c;}
+  }
+  if(field.length||row.length){row.push(field);rows.push(row)}
+  if(!rows.length)return [];
+  const headers=rows[0].map(x=>x.trim());
+  const out=new Array(rows.length-1);
+  for(let i=1;i<rows.length;i++){const r=rows[i],o={};for(let j=0;j<headers.length;j++)o[headers[j]]=r[j]??'';out[i-1]=o}
+  return out;
+}
+
+function setupDrop(dropId,inputId,multi){
+  const drop=$(dropId),input=$(inputId);
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));
+  drop.addEventListener('drop',e=>{const files=[...e.dataTransfer.files].filter(f=>f.name.toLowerCase().endsWith('.csv')); if(multi){state.healthFiles=files;}else{state.scoreFile=files[0]||null;} updateFiles();});
+  input.addEventListener('change',()=>{if(multi)state.healthFiles=[...input.files];else state.scoreFile=input.files[0]||null;updateFiles()});
+}
+setupDrop('scoreDrop','scoreFile',false);setupDrop('healthDrop','healthFiles',true);
+function updateFiles(){
+  $('scoreDrop').querySelector('strong').textContent=state.scoreFile?`Scoring: ${state.scoreFile.name}`:'Weekly scoring CSV';
+  $('healthFileList').innerHTML=state.healthFiles.map(f=>esc(f.name)).join('<br>');
+  $('analyzeBtn').disabled=!(state.scoreFile&&state.healthFiles.length);
+}
+SCORE_METRICS.forEach(m=>$('relationshipMetric').insertAdjacentHTML('beforeend',`<option value="${m}">${m}</option>`));
+
+function setStatus(msg,type=''){const el=$('status');el.className='status show '+type;el.textContent=msg}
+function validateHeaders(rows,type){if(!rows.length)throw new Error('CSV is empty.');const keys=Object.keys(rows[0]);if(type==='score'&&(!keys.includes('behaviorId')||!keys.includes('week')))throw new Error('Scoring file must contain behaviorId and week.');if(type==='health'&&(!keys.includes('Identity ID')||!keys.includes('Date/Time UTC')))throw new Error('Health file must contain Identity ID and Date/Time UTC.');}
+
+$('analyzeBtn').addEventListener('click',analyze);
+async function analyze(){
+  try{
+    $('analyzeBtn').disabled=true;setStatus('Reading scoring file…');await tick();
+    const scoreRows=parseCSV(await state.scoreFile.text());validateHeaders(scoreRows,'score');
+    setStatus(`Parsed ${scoreRows.length.toLocaleString()} scoring rows. Reading device-health files…`);await tick();
+    let healthRows=[];
+    for(let i=0;i<state.healthFiles.length;i++){
+      const f=state.healthFiles[i];const r=parseCSV(await f.text());validateHeaders(r,'health');healthRows=healthRows.concat(r);setStatus(`Parsed ${healthRows.length.toLocaleString()} device-health rows from ${i+1}/${state.healthFiles.length} file(s)…`);await tick();
+    }
+    buildModel(scoreRows,healthRows);
+    renderAll();setStatus(`Analysis complete: ${state.stats.matched.toLocaleString()} matched identities · ${state.stats.scoreRows.toLocaleString()} score rows · ${state.stats.healthDays.toLocaleString()} identity-days of health observations.`,'ok');
+    $('exportBtn').disabled=false;
+  }catch(err){console.error(err);setStatus(err.message||String(err),'error')}
+  finally{$('analyzeBtn').disabled=!(state.scoreFile&&state.healthFiles.length)}
+}
+const tick=()=>new Promise(r=>setTimeout(r,20));
+
+function buildModel(scoreRows,healthRows){
+  const today=new Date();today.setHours(23,59,59,999);
+  const scoreMap=new Map();
+  for(const r of scoreRows){
+    const id=String(r.behaviorId||'').trim();const week=d(r.week);if(!id||!week||week>today)continue;
+    const key=id+'|'+r.week;const prev=scoreMap.get(key);if(!prev||String(r.updatedAt||'')>String(prev.updatedAt||''))scoreMap.set(key,r);
+  }
+  const scoresById=new Map();
+  for(const r of scoreMap.values()){
+    const id=String(r.behaviorId).trim();const o={id,week:d(r.week),weekRaw:r.week};for(const m of SCORE_METRICS)o[m]=n(r[m]);
+    if(!scoresById.has(id))scoresById.set(id,[]);scoresById.get(id).push(o);
+  }
+  for(const a of scoresById.values())a.sort((x,y)=>x.week-y.week);
+  const allScoreDates=[...scoreMap.values()].map(r=>d(r.week)).filter(Boolean), maxScoreDate=new Date(Math.max(...allScoreDates)),minScoreDate=new Date(Math.min(...allScoreDates));
+
+  // Collapse noisy event logging to one latest health snapshot per identity per UTC day.
+  const dayMap=new Map();
+  for(const r of healthRows){
+    const id=String(r['Identity ID']||'').trim();const ts=d(r['Date/Time UTC']);if(!id||!ts)continue;
+    const date=ts.toISOString().slice(0,10),key=id+'|'+date,prev=dayMap.get(key);
+    if(!prev||ts>prev._ts){r._ts=ts;r._date=date;dayMap.set(key,r)}
+  }
+  const healthById=new Map();
+  for(const r of dayMap.values()){const id=String(r['Identity ID']).trim();if(!healthById.has(id))healthById.set(id,[]);healthById.get(id).push(r)}
+  for(const a of healthById.values())a.sort((x,y)=>x._ts-y._ts);
+  const allHealthDates=[...dayMap.values()].map(r=>r._ts),maxHealthDate=new Date(Math.max(...allHealthDates)),minHealthDate=new Date(Math.min(...allHealthDates));
+
+  const ids=uniq([...scoresById.keys(),...healthById.keys()]);
+  let drivers=[];
+  for(const id of ids){
+    const ss=scoresById.get(id)||[],hh=healthById.get(id)||[],latest=hh[hh.length-1]||null;
+    const scoreAvg={};for(const m of SCORE_METRICS)scoreAvg[m]=mean(ss.map(x=>x[m]));
+    const healthIssueCounts=Object.fromEntries(ISSUE_FIELDS.map(([k])=>[k,0]));let anyIssueDays=0,trackingControlDays=0;
+    const healthWeeks=new Set();
+    for(const r of hh){healthWeeks.add(mondayKey(r._ts));let any=false,track=false;for(const [k,label,bad] of ISSUE_FIELDS){if(bad(r[label])){healthIssueCounts[k]++;any=true;if(TRACKING_CONTROL_KEYS.includes(k))track=true}}if(any)anyIssueDays++;if(track)trackingControlDays++;}
+    const latestIssues=[];if(latest)for(const [k,label,bad] of ISSUE_FIELDS)if(bad(latest[label]))latestIssues.push(k);
+    const lastScore=ss.length?ss[ss.length-1].week:null,firstScore=ss.length?ss[0].week:null;
+    const healthGap=hh.length?daysBetween(hh[hh.length-1]._ts,maxHealthDate):null;
+    const scoreGap=lastScore?daysBetween(lastScore,maxScoreDate):null;
+    const heartbeatDays=latest?n(latest['Heartbeat Latest (Days ago)']):null,tripDays=latest?n(latest['Trip Latest (Days ago)']):null;
+    const staleDays=parseInt($('staleDays').value)||30;
+    const staleSignals=[healthGap!=null&&healthGap>staleDays,heartbeatDays!=null&&heartbeatDays>staleDays,scoreGap!=null&&scoreGap>staleDays];
+    const stopped=staleSignals.filter(Boolean).length===3;
+    const watch=!stopped&&(staleSignals.filter(Boolean).length>=2 || ((healthGap!=null&&healthGap>staleDays || heartbeatDays!=null&&heartbeatDays>staleDays) && tripDays!=null&&tripDays<=staleDays));
+    const tracking=stopped?'Stopped':watch?'Watch':'Current';
+    const healthStatus=!latest?'Stale':(healthGap!=null&&healthGap>staleDays?'Stale':latestIssues.length?'Issue':'Healthy');
+    drivers.push({id,name:latest?`${latest['First Name']||''} ${latest['Last Name']||''}`.trim():'',username:latest?.Username||'',team:latest?.Team||'',model:latest?.['Device Model']||'',os:latest?.OS||'',osVersion:latest?.['OS Version']||'',sdkVersion:latest?.['SDK Version']||'',latestHealth:latest,scores:ss,health:hh,scoreAvg,scoreWeeks:ss.length,healthDays:hh.length,healthWeeks:healthWeeks.size,issueCounts:healthIssueCounts,anyIssueRate:hh.length?anyIssueDays/hh.length:null,trackingControlRate:hh.length?trackingControlDays/hh.length:null,latestIssues,healthGap,scoreGap,heartbeatDays,tripDays,firstScore,lastScore,lastHealth:hh.length?hh[hh.length-1]._ts:null,tracking,healthStatus});
+  }
+  const poorQ=(parseFloat($('poorPct').value)||25)/100,goodQ=(parseFloat($('goodPct').value)||75)/100;
+  for(const metric of SCORE_METRICS){const vals=drivers.map(x=>x.scoreAvg[metric]).filter(Number.isFinite);const lo=quantile(vals,poorQ),hi=quantile(vals,goodQ);for(const x of drivers){x.thresholds=x.thresholds||{};x.thresholds[metric]={lo,hi};}}
+  for(const x of drivers){const v=x.scoreAvg.total,t=x.thresholds.total;x.performance=v==null?'No score':v<=t.lo?'Poor':v>=t.hi?'Good':'Middle';}
+  state.drivers=drivers;state.scoresById=scoresById;state.healthById=healthById;
+  state.stats={scoreRows:scoreMap.size,healthDays:dayMap.size,maxScoreDate,minScoreDate,maxHealthDate,minHealthDate,matched:drivers.filter(x=>x.scores.length&&x.health.length).length,scoreIds:scoresById.size,healthIds:healthById.size};
+}
+
+function renderAll(){renderOverview();renderTeamHealth();renderDrivers();renderRelationships();populateTeams()}
+function renderOverview(){
+  const ds=state.drivers.filter(x=>x.health.length||x.scores.length),matched=ds.filter(x=>x.health.length&&x.scores.length);const activeDays=parseInt($('activeDays').value)||7,staleDays=parseInt($('staleDays').value)||30;
+  const recent=matched.filter(x=>x.heartbeatDays!=null&&x.heartbeatDays<=activeDays);const recentIssues=recent.filter(x=>x.latestIssues.length);const stopped=matched.filter(x=>x.tracking==='Stopped');const watch=matched.filter(x=>x.tracking==='Watch');const poor=matched.filter(x=>x.performance==='Poor');
+  const issueCards=ISSUE_FIELDS.map(([k,label])=>{const c=recent.filter(x=>x.latestIssues.includes(k)).length,rate=recent.length?c/recent.length:0;return `<div class="issue"><div class="row"><span>${esc(label)}</span><b>${c}</b></div><div class="muted">${pct(rate)} of recently active matched drivers</div><div class="bar ${rate>.15?'bad':rate>.07?'warn':'good'}"><span style="width:${Math.min(100,rate*100)}%"></span></div></div>`}).join('');
+  const metric=$('relationshipMetric').value||'total',rel=relationshipFor(metric);
+  $('overviewContent').className='';$('overviewContent').innerHTML=`
+    <div class="kpis">
+      ${kpi('Matched identities',matched.length,`${state.stats.scoreIds} scored · ${state.stats.healthIds} health`)}
+      ${kpi(`Heartbeat ≤${activeDays}d`,recent.length,`${pct(recent.length/(matched.length||1))} of matched`)}
+      ${kpi('Active with health issues',recentIssues.length,`${pct(recentIssues.length/(recent.length||1))} of recently active`)}
+      ${kpi('Tracking watch',watch.length,'Multiple continuity warnings')}
+      ${kpi('Tracking stopped',stopped.length,`All 3 stale >${staleDays}d`)}
+      ${kpi('Low-score quartile',poor.length,'Based on average Total score')}
+    </div>
+    <div class="grid2">
+      <div class="panel section"><h2>Current mobile-health issues</h2><div class="desc">Latest known state among matched identities with a heartbeat within ${activeDays} days. Raw event frequency is not used.</div><div class="issue-grid">${issueCards}</div></div>
+      <div class="panel section"><h2>${esc(metric)} score relationship</h2><div class="desc">Bottom vs top score quartiles. Association only; this does not establish intent or causation.</div>${relationshipCards(rel)}</div>
+    </div>
+    <div class="panel section" style="margin-top:14px"><h2>How this tool interprets tracking</h2><div class="desc">A driver is marked <b>Stopped</b> only when the latest health observation, heartbeat, and usable scoring are all more than ${staleDays} days stale. <b>Watch</b> requires multiple stale signals or a telemetry gap while recent trip activity remains. This is a data-integrity flag, not an accusation of evasion.</div></div>`;
+}
+function kpi(label,num,sub){return `<div class="panel kpi"><div class="label">${label}</div><div class="num">${num.toLocaleString()}</div><div class="sub">${sub}</div></div>`}
+function sdkParts(v){return String(v||'').split('.').map(x=>{const z=parseInt(x,10);return Number.isFinite(z)?z:0})}
+function compareSdk(a,b){const aa=sdkParts(a),bb=sdkParts(b),n=Math.max(aa.length,bb.length);for(let i=0;i<n;i++){const x=aa[i]||0,y=bb[i]||0;if(x!==y)return x-y}return 0}
+function newestSdk(drivers){const vals=uniq(drivers.map(x=>x.sdkVersion).filter(known));return vals.sort(compareSdk).pop()||''}
+function missingCorePermissions(latest){if(!latest)return true;return (known(latest['Location Permission'])&&norm(latest['Location Permission'])!=='granted')||(known(latest['GPS Status'])&&norm(latest['GPS Status'])!=='on')||(known(latest['Motion Permission'])&&norm(latest['Motion Permission'])!=='granted')||(known(latest['Push Notification'])&&norm(latest['Push Notification'])!=='granted')}
+function teamRollup(classifier){
+  const by=new Map();
+  for(const x of state.drivers){if(!x.team||!x.latestHealth)continue;const cat=classifier(x);if(!cat)continue;if(!by.has(x.team))by.set(x.team,{});const o=by.get(x.team);o[cat]=(o[cat]||0)+1;}
+  return [...by.entries()].map(([team,counts])=>({team,counts,total:Object.values(counts).reduce((a,b)=>a+b,0)})).sort((a,b)=>a.team.localeCompare(b.team));
+}
+function stackedTeamChart(rows,categories){
+  if(!rows.length)return '<div class="chart-empty">No team-level health data available.</div>';
+  const maxTotal=Math.max(...rows.map(r=>r.total),1),step=maxTotal<=10?2:maxTotal<=25?5:maxTotal<=60?10:Math.ceil(maxTotal/50)*10;
+  const axisMax=Math.ceil(maxTotal/step)*step,ticks=[];for(let v=0;v<=axisMax;v+=step)ticks.push(v);
+  return `<div class="stackchart"><div class="axis-row"><div class="axis-spacer"></div><div class="axis">${ticks.map(v=>`<span class="axis-tick" style="left:${v/axisMax*100}%">${v}</span>`).join('')}</div></div>${rows.map(r=>{let offset=0;const segs=categories.map(c=>{const count=r.counts[c.key]||0,width=count/axisMax*100;const html=count?`<div class="seg" style="width:${width}%;background:${c.color}" title="${esc(r.team)} · ${esc(c.label)}: ${count}"></div>`:'';offset+=width;return html}).join('');return `<div class="chart-row"><div class="team-label" title="${esc(r.team)}">${esc(r.team)}</div><div class="stack-track"><div class="stack" style="width:100%">${segs}</div><span class="bar-total">${r.total}</span></div></div>`}).join('')}</div>`;
+}
+function legendHtml(categories){return `<div class="legend">${categories.map(c=>`<div class="legend-item"><span class="legend-swatch" style="background:${c.color}"></span>${esc(c.label)}</div>`).join('')}</div>`}
+function renderTeamHealth(){
+  if(!state.drivers.length){$('teamHealthContent').className='empty panel';$('teamHealthContent').textContent='Run an analysis first.';return}
+  const healthDrivers=state.drivers.filter(x=>x.team&&x.latestHealth),currentSdk=newestSdk(healthDrivers),activeDays=parseInt($('activeDays').value)||7,staleDays=parseInt($('staleDays').value)||30;
+  const appCats=[{key:'current',label:'App Installed & Current',color:'#3b7d24'},{key:'upgrade',label:'App Upgrade Required',color:'#f3bf2f'},{key:'noapp',label:'No App/Login',color:'#d90c05'}];
+  const appRows=teamRollup(x=>{const l=x.latestHealth,logged=norm(l['Logged In'])==='logged in',sdk=String(l['SDK Version']||'').trim();if(!logged||!sdk)return 'noapp';return compareSdk(sdk,currentSdk)>=0?'current':'upgrade'});
+  const trackCats=[{key:'active',label:'Active & Tracking',color:'#3b7d24'},{key:'permissions',label:'Missing Permissions',color:'#f3bf2f'},{key:'inactive',label:'Connected - Inactive',color:'#e58d32'},{key:'notconnected',label:'Not Connected',color:'#d90c05'}];
+  const trackRows=teamRollup(x=>{const l=x.latestHealth,logged=norm(l['Logged In'])==='logged in',hb=x.heartbeatDays,trip=x.tripDays;if(!logged||hb==null||hb>staleDays)return 'notconnected';if(trip==null||trip>activeDays)return 'inactive';if(missingCorePermissions(l))return 'permissions';return 'active'});
+  $('teamHealthContent').className='teamcharts';$('teamHealthContent').innerHTML=`
+    <div class="panel teamchart"><div class="teamchart-head"><div><h2>App installation / version by team</h2><div class="desc">One count per identity using the latest available mobile-health snapshot.</div></div><div class="meta">Current SDK inferred as <b>${esc(currentSdk||'Unknown')}</b><br>${healthDrivers.length.toLocaleString()} identities · ${appRows.length} teams</div></div>${legendHtml(appCats)}${stackedTeamChart(appRows,appCats)}<div class="teamchart-note"><b>Classification:</b> No App/Login = not logged in or no SDK reported. Upgrade Required = logged in with an SDK older than the newest SDK seen in the data. Installed & Current = logged in on that newest SDK.</div></div>
+    <div class="panel teamchart"><div class="teamchart-head"><div><h2>Connection / tracking health by team</h2><div class="desc">Mutually exclusive latest-state categories using the active/stale thresholds above.</div></div><div class="meta">Active trip ≤ <b>${activeDays} days</b><br>Not connected heartbeat &gt; <b>${staleDays} days</b></div></div>${legendHtml(trackCats)}${stackedTeamChart(trackRows,trackCats)}<div class="teamchart-note"><b>Classification order:</b> Not Connected = logged out or heartbeat older than ${staleDays} days; Connected–Inactive = connected but no trip within ${activeDays} days; Missing Permissions = active/connected but Location, GPS, Motion, or Push is not enabled; otherwise Active & Tracking.</div></div>`;
+}
+
+function relationshipFor(metric){
+  const eligible=state.drivers.filter(x=>Number.isFinite(x.scoreAvg[metric])&&x.health.length);if(!eligible.length)return null;
+  const poorQ=(parseFloat($('poorPct').value)||25)/100,goodQ=(parseFloat($('goodPct').value)||75)/100;
+  const vals=eligible.map(x=>x.scoreAvg[metric]),lo=quantile(vals,poorQ),hi=quantile(vals,goodQ);
+  const low=eligible.filter(x=>x.scoreAvg[metric]<=lo),high=eligible.filter(x=>x.scoreAvg[metric]>=hi);
+  const rate=(arr,fn)=>arr.length?arr.filter(fn).length/arr.length:null;
+  return {metric,lowN:low.length,highN:high.length,lowAvg:mean(low.map(x=>x.scoreAvg[metric])),highAvg:mean(high.map(x=>x.scoreAvg[metric])),issueLow:mean(low.map(x=>x.anyIssueRate)),issueHigh:mean(high.map(x=>x.anyIssueRate)),controlLow:mean(low.map(x=>x.trackingControlRate)),controlHigh:mean(high.map(x=>x.trackingControlRate)),stoppedLow:rate(low,x=>x.tracking==='Stopped'),stoppedHigh:rate(high,x=>x.tracking==='Stopped'),staleHbLow:rate(low,x=>x.heartbeatDays!=null&&x.heartbeatDays>(parseInt($('staleDays').value)||30)),staleHbHigh:rate(high,x=>x.heartbeatDays!=null&&x.heartbeatDays>(parseInt($('staleDays').value)||30)),powerLow:mean(low.map(x=>x.healthDays?x.issueCounts.power/x.healthDays:null)),powerHigh:mean(high.map(x=>x.healthDays?x.issueCounts.power/x.healthDays:null))};
+}
+function prospectiveFor(metric){
+  if(!state.stats?.minScoreDate)return null;
+  const baselineStart=state.stats.minScoreDate, baselineEnd=new Date(baselineStart.getTime()+7*7*86400000);
+  const candidates=[];
+  for(const x of state.drivers){
+    const early=x.scores.filter(s=>s.week>=baselineStart&&s.week<=baselineEnd&&Number.isFinite(s[metric]));
+    const hadEarlyHealth=x.health.some(h=>h._ts>=new Date(baselineStart.getTime()-7*86400000)&&h._ts<=baselineEnd);
+    if(early.length>=4&&hadEarlyHealth)candidates.push({x,v:mean(early.map(s=>s[metric]))});
+  }
+  if(candidates.length<20)return null;
+  const poorQ=(parseFloat($('poorPct').value)||25)/100,goodQ=(parseFloat($('goodPct').value)||75)/100;
+  const lo=quantile(candidates.map(c=>c.v),poorQ),hi=quantile(candidates.map(c=>c.v),goodQ);
+  const low=candidates.filter(c=>c.v<=lo),high=candidates.filter(c=>c.v>=hi),stale=parseInt($('staleDays').value)||30;
+  const rate=(arr,fn)=>arr.length?arr.filter(c=>fn(c.x)).length/arr.length:null;
+  const stoppedLow=rate(low,x=>x.tracking==='Stopped'),stoppedHigh=rate(high,x=>x.tracking==='Stopped');
+  const staleHealthLow=rate(low,x=>x.healthGap!=null&&x.healthGap>stale),staleHealthHigh=rate(high,x=>x.healthGap!=null&&x.healthGap>stale);
+  const staleHbLow=rate(low,x=>x.heartbeatDays!=null&&x.heartbeatDays>stale),staleHbHigh=rate(high,x=>x.heartbeatDays!=null&&x.heartbeatDays>stale);
+  const recentTripGapLow=rate(low,x=>x.tripDays!=null&&x.tripDays<=stale&&((x.healthGap!=null&&x.healthGap>stale)||(x.heartbeatDays!=null&&x.heartbeatDays>stale)));
+  const recentTripGapHigh=rate(high,x=>x.tripDays!=null&&x.tripDays<=stale&&((x.healthGap!=null&&x.healthGap>stale)||(x.heartbeatDays!=null&&x.heartbeatDays>stale)));
+  const rr=(a,b)=>a!=null&&b!=null&&b>0?a/b:null;
+  return {metric,baselineStart,baselineEnd,eligible:candidates.length,lowN:low.length,highN:high.length,lowAvg:mean(low.map(c=>c.v)),highAvg:mean(high.map(c=>c.v)),stoppedLow,stoppedHigh,stoppedRR:rr(stoppedLow,stoppedHigh),staleHealthLow,staleHealthHigh,staleHealthRR:rr(staleHealthLow,staleHealthHigh),staleHbLow,staleHbHigh,staleHbRR:rr(staleHbLow,staleHbHigh),recentTripGapLow,recentTripGapHigh,recentTripGapRR:rr(recentTripGapLow,recentTripGapHigh)};
+}
+function relationshipCards(r){if(!r)return '<div class="empty">No matched data.</div>';return `<div class="relationship">
+  ${relCard('Any app-health issue',r.issueLow,r.issueHigh,r.lowN,r.highN)}
+  ${relCard('Tracking-control issue',r.controlLow,r.controlHigh,r.lowN,r.highN)}
+  ${relCard('Power Saving on',r.powerLow,r.powerHigh,r.lowN,r.highN)}
+  ${relCard('Heartbeat stale',r.staleHbLow,r.staleHbHigh,r.lowN,r.highN)}
+  ${relCard('Tracking stopped',r.stoppedLow,r.stoppedHigh,r.lowN,r.highN)}
+  <div class="relcard"><div class="caption">Quartile average score</div><div class="compare"><span class="low">Low: <b>${fmt(r.lowAvg)}</b></span><span class="high">High: <b>${fmt(r.highAvg)}</b></span></div><div class="caption" style="margin-top:9px">n=${r.lowN} low · n=${r.highN} high</div></div>
+</div>`}
+function relCard(label,low,high,ln,hn){const delta=(low!=null&&high!=null)?low-high:null;return `<div class="relcard"><div class="caption">${label}</div><div class="big ${delta>0?'negative':'positive'}">${delta==null?'—':(delta*100>=0?'+':'')+(delta*100).toFixed(1)+' pp'}</div><div class="compare"><span class="low">Low score ${pct(low)}</span><span class="high">High score ${pct(high)}</span></div></div>`}
+
+function populateTeams(){const teams=uniq(state.drivers.map(x=>x.team).filter(Boolean)).sort();$('teamFilter').innerHTML='<option value="">All teams</option>'+teams.map(t=>`<option>${esc(t)}</option>`).join('')}
+['search','teamFilter','performanceFilter','trackingFilter','healthFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',renderDrivers));
+['activeDays','staleDays','poorPct','goodPct'].forEach(id=>$(id).addEventListener('change',()=>{if(state.drivers.length){buildModelFromExistingSettings()}}));
+$('relationshipMetric').addEventListener('change',()=>{if(state.drivers.length){renderOverview();renderRelationships()}});
+function buildModelFromExistingSettings(){ // Reclassify without reparsing files.
+  const poorQ=(parseFloat($('poorPct').value)||25)/100,goodQ=(parseFloat($('goodPct').value)||75)/100,stale=parseInt($('staleDays').value)||30;
+  for(const metric of SCORE_METRICS){const vals=state.drivers.map(x=>x.scoreAvg[metric]).filter(Number.isFinite),lo=quantile(vals,poorQ),hi=quantile(vals,goodQ);for(const x of state.drivers)x.thresholds[metric]={lo,hi};}
+  for(const x of state.drivers){const v=x.scoreAvg.total,t=x.thresholds.total;x.performance=v==null?'No score':v<=t.lo?'Poor':v>=t.hi?'Good':'Middle';const staleSignals=[x.healthGap!=null&&x.healthGap>stale,x.heartbeatDays!=null&&x.heartbeatDays>stale,x.scoreGap!=null&&x.scoreGap>stale];const stopped=staleSignals.filter(Boolean).length===3;const watch=!stopped&&(staleSignals.filter(Boolean).length>=2||((x.healthGap!=null&&x.healthGap>stale||x.heartbeatDays!=null&&x.heartbeatDays>stale)&&x.tripDays!=null&&x.tripDays<=stale));x.tracking=stopped?'Stopped':watch?'Watch':'Current';x.healthStatus=!x.health.length?'Stale':(x.healthGap!=null&&x.healthGap>stale?'Stale':x.latestIssues.length?'Issue':'Healthy');}
+  renderAll();
+}
+
+function filteredDrivers(){const q=norm($('search').value),team=$('teamFilter').value,perf=$('performanceFilter').value,track=$('trackingFilter').value,health=$('healthFilter').value;return state.drivers.filter(x=>(!q||norm(`${x.name} ${x.username} ${x.id}`).includes(q))&&(!team||x.team===team)&&(!perf||x.performance===perf)&&(!track||x.tracking===track)&&(!health||x.healthStatus===health));}
+function renderDrivers(){if(!state.drivers.length){$('driverTable').innerHTML='<div class="empty panel">Run an analysis first.</div>';return}let rows=filteredDrivers();const {key,dir}=state.sort;rows.sort((a,b)=>cmp(sortVal(a,key),sortVal(b,key))*dir);$('driverCount').textContent=`${rows.length.toLocaleString()} drivers`;
+  const heads=[['name','Driver'],['team','Team'],['total','Total'],['phoneHandling','Phone'],['speeding','Speeding'],['health','Mobile health'],['tracking','Tracking'],['heartbeat','Heartbeat age'],['trip','Trip age'],['healthWeeks','Health weeks'],['scoreWeeks','Score weeks']];
+  $('driverTable').innerHTML=`<div class="tablewrap"><table><thead><tr>${heads.map(([k,l])=>`<th data-sort="${k}">${l}${state.sort.key===k?(dir===1?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr data-id="${esc(x.id)}"><td class="name">${esc(x.name||x.username||x.id)}<div class="muted">${esc(x.id)}</div></td><td>${esc(x.team||'—')}</td><td>${scoreCell(x,'total')}</td><td>${scoreCell(x,'phoneHandling')}</td><td>${scoreCell(x,'speeding')}</td><td>${pill(x.healthStatus)}</td><td>${pill(x.tracking)}</td><td>${x.heartbeatDays==null?'—':x.heartbeatDays+'d'}</td><td>${x.tripDays==null?'—':x.tripDays+'d'}</td><td>${x.healthWeeks}</td><td>${x.scoreWeeks}</td></tr>`).join('')}</tbody></table></div>`;
+  document.querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;state.sort={key:k,dir:state.sort.key===k?-state.sort.dir:1};renderDrivers()});document.querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.onclick=()=>openDriver(tr.dataset.id));
+}
+function cmp(a,b){if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1;return typeof a==='string'?a.localeCompare(b):a-b}
+function sortVal(x,key){return ({name:x.name||x.username||x.id,team:x.team,total:x.scoreAvg.total,phoneHandling:x.scoreAvg.phoneHandling,speeding:x.scoreAvg.speeding,health:x.healthStatus,tracking:x.tracking,heartbeat:x.heartbeatDays,trip:x.tripDays,healthWeeks:x.healthWeeks,scoreWeeks:x.scoreWeeks})[key]}
+function scoreCell(x,m){const v=x.scoreAvg[m];if(v==null)return '—';const t=x.thresholds[m],cls=v<=t.lo?'bad':v>=t.hi?'good':'warn';return `<span class="pill ${cls}">${fmt(v)}</span>`}
+function pill(v){const cls=(v==='Healthy'||v==='Current'||v==='Good')?'good':(v==='Stopped'||v==='Issue'||v==='Poor')?'bad':'warn';return `<span class="pill ${cls}">${esc(v)}</span>`}
+
+function renderRelationships(){if(!state.drivers.length)return;const rows=SCORE_METRICS.map(m=>relationshipFor(m)).filter(Boolean),metric=$('relationshipMetric').value||'total',pros=prospectiveFor(metric);$('relationshipContent').className='';$('relationshipContent').innerHTML=`
+  ${pros?`<div class="panel section" style="margin-bottom:14px"><h2>Prospective tracking-loss test · ${esc(metric)}</h2><div class="desc">Classifies drivers using only their first eight scoring weeks (${pros.baselineStart.toISOString().slice(0,10)} through ${pros.baselineEnd.toISOString().slice(0,10)}), requires at least four early scores plus early health presence, then checks later tracking outcomes. This reduces hindsight/look-ahead bias.</div><div class="relationship">${prosCard('Later tracking stopped',pros.stoppedLow,pros.stoppedHigh,pros.stoppedRR)}${prosCard('Later health data stale',pros.staleHealthLow,pros.staleHealthHigh,pros.staleHealthRR)}${prosCard('Later heartbeat stale',pros.staleHbLow,pros.staleHbHigh,pros.staleHbRR)}${prosCard('Stale tracking + recent trip',pros.recentTripGapLow,pros.recentTripGapHigh,pros.recentTripGapRR)}<div class="relcard"><div class="caption">Early-period average score</div><div class="compare"><span class="low">Low: <b>${fmt(pros.lowAvg)}</b></span><span class="high">High: <b>${fmt(pros.highAvg)}</b></span></div><div class="caption" style="margin-top:9px">Eligible ${pros.eligible} · low n=${pros.lowN} · high n=${pros.highN}</div></div></div><div class="note">The “recent trip” outcome is the most useful review signal because it asks whether tracking went stale while apparent driving activity continued. Even then, investigate employment, leave, device replacement, role changes, and data-pipeline causes before inferring behavior.</div></div>`:''}
+  <div class="panel section"><h2>Score-to-mobile relationship matrix</h2><div class="desc">For each score dimension, compares matched drivers in the bottom and top configured percentiles using each driver's average score. Positive deltas mean the low-scoring group experienced the condition more often. Use as an association screen, not a causal test.</div><div class="tablewrap matrix"><table><thead><tr><th>Score metric</th><th>Low vs high avg</th><th>Any health issue Δ</th><th>Tracking-control Δ</th><th>Power Saving Δ</th><th>Stale heartbeat Δ</th><th>Tracking stopped Δ</th><th>Low / high n</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="metric-chip">${esc(r.metric)}</span></td><td>${fmt(r.lowAvg)} / ${fmt(r.highAvg)}</td>${deltaCell(r.issueLow,r.issueHigh)}${deltaCell(r.controlLow,r.controlHigh)}${deltaCell(r.powerLow,r.powerHigh)}${deltaCell(r.staleHbLow,r.staleHbHigh)}${deltaCell(r.stoppedLow,r.stoppedHigh)}<td>${r.lowN} / ${r.highN}</td></tr>`).join('')}</tbody></table></div><div class="note">A positive association can reflect many things besides deliberate behavior: employment status, tenure, device quality, app adoption, team practices, route mix, or simply reduced observability.</div></div>`}
+function prosCard(label,low,high,rr){return `<div class="relcard"><div class="caption">${label}</div><div class="big ${rr!=null&&rr>1?'negative':'positive'}">${rr==null?'—':rr.toFixed(2)+'×'}</div><div class="compare"><span class="low">Low score ${pct(low)}</span><span class="high">High score ${pct(high)}</span></div></div>`}
+function deltaCell(a,b){if(a==null||b==null)return '<td>—</td>';const d=(a-b)*100;return `<td class="${d>0?'negative':'positive'}">${d>=0?'+':''}${d.toFixed(1)} pp</td>`}
+
+function openDriver(id){const x=state.drivers.find(v=>v.id===id);if(!x)return;$('drawerName').textContent=x.name||x.username||x.id;$('drawerSub').textContent=[x.team,x.username,`Identity ${x.id}`].filter(Boolean).join(' · ');$('drawerBody').innerHTML=driverDetail(x);$('drawer').classList.add('open')}
+$('closeDrawer').onclick=()=>$('drawer').classList.remove('open');
+function driverDetail(x){const metric=$('relationshipMetric').value||'total';const latest=x.health[x.health.length-1];return `
+  <div class="detail-grid">
+    ${detailCard('Performance',pill(x.performance))}${detailCard('Mobile health',pill(x.healthStatus))}${detailCard('Tracking',pill(x.tracking))}
+    ${detailCard('Average total',fmt(x.scoreAvg.total))}${detailCard('Score weeks',x.scoreWeeks)}${detailCard('Health weeks',x.healthWeeks)}
+    ${detailCard('Heartbeat age',x.heartbeatDays==null?'—':x.heartbeatDays+'d')}${detailCard('Trip age',x.tripDays==null?'—':x.tripDays+'d')}${detailCard('Health issue days',pct(x.anyIssueRate))}
+  </div>
+  <div class="detail-section"><h3>${esc(metric)} weekly score trend</h3>${sparkline(x.scores.map(s=>({date:s.week,v:s[metric]})))}</div>
+  <div class="detail-section"><h3>Latest known mobile state</h3>${latest?`<div class="health-list">${ISSUE_FIELDS.map(([k,label,bad])=>`<div class="health-row"><span>${label}</span><span class="pill ${bad(latest[label])?'bad':'good'}">${esc(latest[label]||'Unknown')}</span></div>`).join('')}</div>`:'<div class="muted">No mobile-health record.</div>'}</div>
+  <div class="detail-section"><h3>Score averages</h3><div class="health-list">${SCORE_METRICS.map(m=>`<div class="health-row"><span>${m}</span><b>${fmt(x.scoreAvg[m])}</b></div>`).join('')}</div></div>
+  <div class="detail-section"><h3>Recent health observations</h3>${healthTimeline(x)}</div>
+  ${x.tracking!=='Current'?`<div class="note"><b>Tracking ${x.tracking.toLowerCase()}:</b> Latest health observation gap ${x.healthGap==null?'unknown':x.healthGap+'d'}, heartbeat ${x.heartbeatDays==null?'unknown':x.heartbeatDays+'d'}, scoring gap ${x.scoreGap==null?'unknown':x.scoreGap+'d'}, trip ${x.tripDays==null?'unknown':x.tripDays+'d'}. Review the operational context before interpreting the interruption.</div>`:''}`
+}
+function detailCard(l,v){return `<div class="detail-card"><div class="lab">${l}</div><div class="val">${v}</div></div>`}
+function sparkline(points){const a=points.filter(p=>Number.isFinite(p.v));if(!a.length)return '<div class="empty spark">No score data</div>';const w=560,h=125,pad=16,min=Math.min(...a.map(x=>x.v),0),max=Math.max(...a.map(x=>x.v),100),range=max-min||1;const pts=a.map((p,i)=>`${pad+i*(w-2*pad)/Math.max(1,a.length-1)},${h-pad-(p.v-min)*(h-2*pad)/range}`).join(' ');return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#2b333c"/><line x1="${pad}" y1="${pad}" x2="${w-pad}" y2="${pad}" stroke="#2b333c"/><polyline fill="none" stroke="#87a6c7" stroke-width="2.2" points="${pts}" vector-effect="non-scaling-stroke"/></svg>`}
+function healthTimeline(x){const a=x.health.slice(-20).reverse();if(!a.length)return '<div class="muted">No health observations.</div>';return `<div class="timeline"><table><thead><tr><th>Date</th><th>Location</th><th>GPS</th><th>Login</th><th>Power</th><th>Push</th></tr></thead><tbody>${a.map(r=>`<tr><td>${r._date}</td><td>${esc(r['Location Permission']||'—')}</td><td>${esc(r['GPS Status']||'—')}</td><td>${esc(r['Logged In']||'—')}</td><td>${esc(r['Power Saving']||'—')}</td><td>${esc(r['Push Notification']||'—')}</td></tr>`).join('')}</tbody></table></div>`}
+
+$('exportBtn').addEventListener('click',()=>{const rows=filteredDrivers();const cols=['Identity ID','Name','Username','Team','Performance Band','Avg Total','Avg Acceleration','Avg Deceleration','Avg Cornering','Avg Jerk','Avg Swerve','Avg Phone Handling','Avg Speeding','Mobile Health','Tracking','Heartbeat Days','Trip Days','Health Gap Days','Score Gap Days','Health Weeks','Score Weeks','Any Health Issue Rate','Tracking Control Issue Rate'];const lines=[cols.join(',')];for(const x of rows)lines.push([x.id,x.name,x.username,x.team,x.performance,x.scoreAvg.total,x.scoreAvg.acceleration,x.scoreAvg.deceleration,x.scoreAvg.cornering,x.scoreAvg.jerk,x.scoreAvg.swerve,x.scoreAvg.phoneHandling,x.scoreAvg.speeding,x.healthStatus,x.tracking,x.heartbeatDays,x.tripDays,x.healthGap,x.scoreGap,x.healthWeeks,x.scoreWeeks,x.anyIssueRate,x.trackingControlRate].map(csvEsc).join(','));const blob=new Blob([lines.join('\n')],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='driver_signal_summary.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===t.dataset.view))});
+</script>
+</body>
+</html>
